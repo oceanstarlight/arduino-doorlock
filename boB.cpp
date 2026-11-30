@@ -12,7 +12,7 @@ Servo servo;
 #define BT_TXD 9
 SoftwareSerial bluetooth(BT_RXD, BT_TXD);
 // 임시 비번
-const char password[5] = {"1234"};
+const char passwd[5] = {"1234"};
 
 // InterButton  버튼 누르면 받는 핀 번호
 // ServoPin   서보모터 동작 핀
@@ -51,7 +51,7 @@ void pushButton()
 void moveServo(int angle)
 {
   servo.write(angle);
-  // 서보 떨림 방지용 신호 켜는 함수
+  // 서보 떨림 방지용 함수
   servo.attach(ServoPin);
   delay(500);
   //신호 끄기
@@ -87,22 +87,44 @@ void Doorlock()
   digitalWrite(GREEN_LED, LOW);
   Serial.println("locked");
   moveServo(0);
-  lockFlag = false;
+}
+
+void serialTongShin()
+{
+  while (Serial.available()) 
+  {
+    static char KP[8];
+    static int len = 0;
+
+    char c = Serial.read();
+    if(c == '\r' || c == '\n' || c == '*')
+    {
+      if (len == 0)  continue;
+      // '*'을 널로
+      KP[len] = '\0';
+      len = 0;
+
+      if(strcmp(KP, passwd) == 0) Dooropen();
+    }
+    else if (len < sizeof(KP) - 1) { KP[len++] = c; }
+  }
 }
 
 void bluetoothRe() 
 {
   static char BT[8];
-  static byte len = 0;
-  while (bluetooth.available()) {
+  static int len = 0;
+  while (bluetooth.available()) 
+  {
     char c = bluetooth.read();
-    if(c == '\r' || c == '\n' || c == '*') 
+    if(c == '\r' || c == '\n' || c == '*')
     {
       if (len == 0)  continue;
+      // '*'을 널로
       BT[len] = '\0';
       len = 0;
 
-      if(strcmp(BT, password) == 0) Dooropen();
+      if(strcmp(BT, passwd) == 0) Dooropen();
     }
     else if (len < sizeof(BT) - 1) { BT[len++] = c; }
   }
@@ -111,7 +133,7 @@ void bluetoothRe()
 void setup() {
   Serial.begin(9600);
   bluetooth.begin(9600);
-  pinMode(InterButton, INPUT_PULLUP); // 초기 동작 안함
+  pinMode(InterButton, INPUT_PULLUP); // 기본값은 켜짐으로
 
   pinMode(RED_LED, OUTPUT);
   pinMode(GREEN_LED, OUTPUT);
@@ -128,33 +150,29 @@ void setup() {
 }
 
 void loop() {
-   if (Serial.available() > 0) 
+  if(Serial.available())
   {
-    // 2. 버퍼에서 1바이트를 꺼내옴
-    char data = Serial.read(); 
-    
-    // 3. 받은 값에 따라 동작
-    if (data == 'o') {
-      pushFlag = false;
-      Dooropen(); // LED 켜기
-    }
-  }
-  if(pushFlag == true)
-  {
-    pushFlag = false;
-    Dooropen();
-    // serial moniter에 출력 // 잘 작동하나 확인.
-    //Serial.println("nooleum");
-
-  }
-  if(lockFlag == true)
-  {
-    Doorlock();
+    Serial.println("board B is available");
+    serialTongShin();
   }
 
   if(bluetooth.available())
   {
     Serial.println("bt connect");
     bluetoothRe();
+  }
+
+  if(pushFlag == true)
+  {
+    Serial.println("Door Opened");
+    Dooropen();
+    pushFlag = false;
+  }
+
+  if(lockFlag == true)
+  {
+    Serial.println("Door Closed");
+    Doorlock();
+    lockFlag = false;
   }
 }
