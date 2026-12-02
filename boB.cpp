@@ -106,7 +106,13 @@ void serialTongShin()
       KP[len] = '\0';
       len = 0;
 
-      if(strcmp(KP, passwd) == 0 || strcmp(KP, cardUID) == 0) Dooropen();
+      // 결과를 A 로 먼저 보내고 문 열기 (Dooropen 안의 delay 때문에 A 가 기다리지 않게)
+      if(strcmp(KP, passwd) == 0 || strcmp(KP, cardUID) == 0)
+      {
+        Serial.println("OK");
+        Dooropen();
+      }
+      else Serial.println("NO");
     }
     else if (len < sizeof(KP) - 1) { KP[len++] = c; }
   }

@@ -41,14 +41,39 @@ void prompt() {                  // 1줄 안내, 커서는 2줄 처음 (여기�
   lcd.setCursor(0, 1);
 }
 
-// 모아둔 데이터를 '*' 붙여서 한 번에 B 로 전송
-// 결과(열림/잠김)는 B 의 LED·서보로 확인
+// B 응답을 한 줄씩 읽어서 "OK" = 1, "NO" = 0, 2초 동안 응답 없으면 -1
+// B 의 디버그 출력("board B is available" 등)은 OK/NO 가 아니니까 무시
+int waitResult() {
+  char line[24];
+  byte n = 0;
+  unsigned long t = millis();
+  while (millis() - t < 2000) {
+    if (!Serial.available()) continue;
+    char c = Serial.read();
+    if (c == '\r') continue;
+    if (c == '\n') {
+      line[n] = '\0';
+      n = 0;
+      if (strcmp(line, "OK") == 0) return 1;
+      if (strcmp(line, "NO") == 0) return 0;
+      continue;
+    }
+    if (n < sizeof(line) - 1) line[n++] = c;
+  }
+  return -1;
+}
+
+// 모아둔 데이터를 '*' 붙여서 한 번에 B 로 전송하고, B 의 판정 결과를 LCD 에 표시
 void sendPacket(const char* data) {
+  while (Serial.available()) Serial.read();   // 전에 쌓인 B 디버그 출력 버리기
   Serial.print(data);
   Serial.print('*');
+  int r = waitResult();
   lcd.clear();
-  lcd.print("SENT");
-  delay(1000);
+  if (r == 1)      lcd.print("ACCESS GRANTED");
+  else if (r == 0) lcd.print("ACCESS DENIED");
+  else             lcd.print("NO RESPONSE");
+  delay(2000);
   clearPw();
   prompt();
 }
