@@ -13,6 +13,8 @@ Servo servo;
 SoftwareSerial bluetooth(BT_RXD, BT_TXD);
 // 임시 비번
 const char passwd[5] = {"1234"};
+// 등록된 RFID 카드 UID (A 보드가 16진수 8글자로 보냄)
+const char cardUID[9] = {"431F10F8"};
 
 // InterButton  버튼 누르면 받는 핀 번호
 // ServoPin   서보모터 동작 핀
@@ -93,7 +95,7 @@ void serialTongShin()
 {
   while (Serial.available()) 
   {
-    static char KP[8];
+    static char KP[10];
     static int len = 0;
 
     char c = Serial.read();
@@ -104,7 +106,7 @@ void serialTongShin()
       KP[len] = '\0';
       len = 0;
 
-      if(strcmp(KP, passwd) == 0) Dooropen();
+      if(strcmp(KP, passwd) == 0 || strcmp(KP, cardUID) == 0) Dooropen();
     }
     else if (len < sizeof(KP) - 1) { KP[len++] = c; }
   }
