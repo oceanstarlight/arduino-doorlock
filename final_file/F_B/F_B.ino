@@ -33,25 +33,26 @@ void setup() {
 }
 
 void loop() {
+  // 시리얼 통신 감지
   if(Serial.available())
   {
     Serial.println("board B is available");
     serialTongShin();
   }
-
+  // 블루투스 입력 감지
   if(bluetooth.available())
   {
     Serial.println("bt connect");
     bluetoothRe();
   }
-
+  // 버튼 누르면 pushFlag 띄움
   if(pushFlag == true)
   {
     Serial.println("Door Opened");
     Dooropen();
     pushFlag = false;
   }
-
+  // 임의 시간이 지나면 lockFlag 활성
   if(lockFlag == true)
   {
     Serial.println("Door Closed");
